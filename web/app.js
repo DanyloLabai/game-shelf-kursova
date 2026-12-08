@@ -349,3 +349,11 @@ fetch(API_BASE + '/author')
   .catch(() => {});
 
 loadLibrary();
+
+// Закрити вікно гри кліком по затемненому фону навколо нього (Esc працює і так)
+$('#gameDialog').addEventListener('click', (e) => {
+  // Клік саме за межами прямокутника вікна (а не по його внутрішніх відступах)
+  const r = e.currentTarget.getBoundingClientRect();
+  const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  if (outside) e.currentTarget.close();
+});

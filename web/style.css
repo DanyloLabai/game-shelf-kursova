@@ -126,8 +126,14 @@ dialog {
   padding: 20px;
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.6); }
-dialog .close { position: absolute; right: 12px; top: 12px; }
-dialog .close button { background: transparent; border: none; font-size: 18px; }
+/* Кнопка закриття: "прилипає" до верху вікна, тож видна і при прокрутці, і поверх світлої обкладинки */
+dialog .close { position: sticky; top: 0; float: right; z-index: 2; height: 0; }
+dialog .close button {
+  width: 36px; height: 36px; margin: 8px 8px 0 0;
+  border-radius: 50%; border: 1px solid #2e3647;
+  background: rgb(0 0 0 / 0.65); color: #fff; font-size: 18px; line-height: 1;
+}
+dialog .close button:hover { background: rgb(0 0 0 / 0.85); }
 .details-cover { border-radius: 8px; width: 100%; margin-bottom: 10px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
 .form-grid textarea { grid-column: 1 / -1; min-height: 60px; }
