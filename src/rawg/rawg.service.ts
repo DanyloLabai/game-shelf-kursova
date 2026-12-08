@@ -105,9 +105,14 @@ export class RawgService {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const data = await this.request<{ results: any[] }>('/games', {
       search: query,
-      page_size: limit,
+      search_precise: true, // точніший збіг назви, менше випадкових ігор
+      page_size: Math.min(limit * 2, 40), // беремо із запасом, щоб було з чого вибрати найпопулярніші
     });
-    return data.results.map((g) => this.toSummary(g));
+    // Сортуємо за популярністю: added — скільки користувачів RAWG додали гру до своєї бібліотеки
+    return data.results
+      .sort((a, b) => (b.added ?? 0) - (a.added ?? 0))
+      .slice(0, limit)
+      .map((g) => this.toSummary(g));
   }
 
   async getGame(rawgId: number): Promise<RawgGameDetails> {
