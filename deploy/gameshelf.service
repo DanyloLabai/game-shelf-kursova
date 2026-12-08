@@ -1,0 +1,23 @@
+# systemd-служба: запускає GameShelf під час завантаження сервера і перезапускає, якщо він впаде.
+# Копія на сервері: /etc/systemd/system/gameshelf.service
+#
+#   sudo systemctl status gameshelf      — стан
+#   sudo systemctl restart gameshelf     — перезапуск (після оновлення коду)
+#   journalctl -u gameshelf -f           — живі логи
+
+[Unit]
+Description=GameShelf API (NestJS)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/gameshelf
+ExecStart=/usr/bin/node dist/main.js
+Environment=NODE_ENV=production
+# Налаштування (порт, ключ RAWG...) застосунок читає з /home/ubuntu/gameshelf/.env
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
