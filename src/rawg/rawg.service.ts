@@ -105,7 +105,7 @@ export class RawgService {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const data = await this.request<{ results: any[] }>('/games', {
       search: query,
-      search_precise: true, // точніший збіг назви, менше випадкових ігор
+      search_precise: 'true', // точніший збіг назви, менше випадкових ігор
       page_size: Math.min(limit * 2, 40), // беремо із запасом, щоб було з чого вибрати найпопулярніші
     });
     // Сортуємо за популярністю: added — скільки користувачів RAWG додали гру до своєї бібліотеки
