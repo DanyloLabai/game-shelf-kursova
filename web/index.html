@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GameShelf</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🎮 GameShelf</h1>
+    <nav>
+      <button data-tab="library" class="active">Library</button>
+      <button data-tab="add">Add game</button>
+      <button data-tab="stats">Stats</button>
+      <button data-tab="recs">Recommendations</button>
+    </nav>
+    <div class="key">
+      <input id="apiKey" type="password" placeholder="X-API-Key" autocomplete="off">
+      <button id="saveKey">Save key</button>
+    </div>
+  </header>
+
+  <div id="toast" hidden></div>
+
+  <main>
+    <!-- Бібліотека -->
+    <section id="tab-library">
+      <div class="toolbar">
+        <input id="filterQ" placeholder="Search by title...">
+        <select id="filterStatus">
+          <option value="">All statuses</option>
+          <option value="backlog">Backlog</option>
+          <option value="playing">Playing</option>
+          <option value="completed">Completed</option>
+          <option value="dropped">Dropped</option>
+        </select>
+        <select id="sort">
+          <option value="added">Recently added</option>
+          <option value="title">By title</option>
+          <option value="rating">By rating</option>
+          <option value="released">By release date</option>
+        </select>
+        <button id="randomBtn" title="GET /backlog/random">🎲 What to play?</button>
+      </div>
+      <div id="games" class="grid"></div>
+    </section>
+
+    <!-- Додати гру -->
+    <section id="tab-add" hidden>
+      <h2>Find in RAWG</h2>
+      <form id="searchForm" class="row">
+        <input id="searchQ" placeholder="e.g. witcher" required minlength="2">
+        <button>Search</button>
+      </form>
+      <div id="searchResults" class="grid"></div>
+
+      <h2>Or add manually</h2>
+      <form id="manualForm" class="stack">
+        <input name="title" placeholder="Title" required>
+        <input name="genres" placeholder="Genres, comma separated (RPG, Indie)">
+        <input name="platform" placeholder="Platform (PC, PS5...)">
+        <button>Add</button>
+      </form>
+    </section>
+
+    <!-- Статистика -->
+    <section id="tab-stats" hidden>
+      <div id="stats"></div>
+    </section>
+
+    <!-- Рекомендації -->
+    <section id="tab-recs" hidden>
+      <p class="muted">Based on genres of games you completed or rated 7+.</p>
+      <div id="recs" class="grid"></div>
+    </section>
+  </main>
+
+  <!-- Деталі гри -->
+  <dialog id="gameDialog">
+    <form method="dialog" class="close"><button>✕</button></form>
+    <div id="gameDetails"></div>
+  </dialog>
+
+  <footer>
+    <!-- Ім'я одразу в HTML (видно навіть без API), а /author підставить повне -->
+    <div id="author">Labai Danylo, KISK-11</div>
+    <span id="version"></span> · <a id="docsLink" href="/docs" target="_blank">API docs</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
