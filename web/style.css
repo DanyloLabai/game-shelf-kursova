@@ -155,3 +155,7 @@ dialog .close button:hover { background: rgb(0 0 0 / 0.85); }
 
 footer { text-align: center; color: var(--muted); padding: 30px; font-size: 13px; }
 a { color: var(--accent); }
+
+/* Вікно з новим ключем API */
+#keyDialog { width: min(520px, 94vw); }
+#newKey { width: 100%; font-family: ui-monospace, Consolas, monospace; margin: 8px 0; }

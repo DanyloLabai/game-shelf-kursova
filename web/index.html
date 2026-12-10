@@ -18,6 +18,7 @@
     <div class="key">
       <input id="apiKey" type="password" placeholder="X-API-Key" autocomplete="off">
       <button id="saveKey">Save key</button>
+      <button id="getKey" title="POST /keys: a new key with its own empty library">Get key</button>
     </div>
   </header>
 
@@ -77,6 +78,16 @@
   </main>
 
   <!-- Деталі гри -->
+  <!-- Новий ключ API (після POST /keys) -->
+  <dialog id="keyDialog">
+    <form method="dialog" class="close"><button>✕</button></form>
+    <h2>Your new API key</h2>
+    <p class="muted">Save it somewhere safe: it is shown only once and cannot be recovered.
+      It is already saved in this browser. Use the same key on your other devices to see the same library.</p>
+    <input id="newKey" readonly>
+    <p><button id="copyKey" class="primary">Copy key</button></p>
+  </dialog>
+
   <dialog id="gameDialog">
     <form method="dialog" class="close"><button>✕</button></form>
     <div id="gameDetails"></div>

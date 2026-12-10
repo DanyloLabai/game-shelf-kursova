@@ -48,6 +48,41 @@ $('#saveKey').addEventListener('click', () => {
   loadLibrary();
 });
 
+// Отримати новий ключ: POST /keys (публічний ендпоінт, ключ не потрібен).
+// Кожен новий ключ = нова порожня бібліотека.
+$('#getKey').addEventListener('click', () =>
+  safe(async () => {
+    if (
+      getKey() &&
+      !confirm(
+        'A new key gives you a NEW EMPTY library and replaces the key saved in this browser.\n' +
+          'Save your current key first if you want to keep access to your library. Continue?',
+      )
+    ) {
+      return;
+    }
+    const name = prompt('Your name (optional, it is just a label):', '');
+    if (name === null) return; // натиснули "Скасувати"
+
+    const res = await api('/keys', { method: 'POST', body: name.trim() ? { name: name.trim() } : {} });
+    localStorage.setItem('gameshelfKey', res.key);
+    $('#apiKey').value = res.key;
+    $('#newKey').value = res.key;
+    $('#keyDialog').showModal();
+    loadLibrary();
+  }),
+);
+
+$('#copyKey').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('#newKey').value);
+    toast('Key copied');
+  } catch {
+    $('#newKey').select(); // буфер обміну недоступний — виділяємо, щоб скопіювати вручну
+    toast('Select the key and press Ctrl+C');
+  }
+});
+
 // ---------- Запити до API ----------
 
 async function api(path, { method = 'GET', body } = {}) {
@@ -66,7 +101,7 @@ async function api(path, { method = 'GET', body } = {}) {
   if (!res.ok) {
     const msg = Array.isArray(data.message) ? data.message.join(', ') : data.message;
     const hints = {
-      401: 'A valid API key is required (field in the top right)',
+      401: 'A valid API key is required (paste it in the top right or click "Get key")',
       429: `Too many requests, wait ${res.headers.get('Retry-After') || 60} s`,
       503: 'External source RAWG is unavailable right now',
     };
@@ -137,7 +172,7 @@ function rawgCard(g) {
 
 async function loadLibrary() {
   if (!getKey()) {
-    $('#games').innerHTML = '<div class="empty">Enter your API key in the top right to see your library.</div>';
+    $('#games').innerHTML = '<div class="empty">Enter your API key in the top right, or click "Get key" to get a new one.</div>';
     return;
   }
   const params = new URLSearchParams({ sort: $('#sort').value, order: $('#sort').value === 'title' ? 'asc' : 'desc', limit: 100 });
