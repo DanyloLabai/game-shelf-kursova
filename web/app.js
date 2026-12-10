@@ -352,6 +352,10 @@ loadLibrary();
 
 // Закрити вікно гри кліком по затемненому фону навколо нього (Esc працює і так)
 $('#gameDialog').addEventListener('click', (e) => {
+  // Кліки по елементах усередині вікна (select, кнопки) не чіпаємо: target — саме вікно лише
+  // для кліку по фону або по відступах. Вибір пункту в <select> дає координати (0, 0),
+  // тому без цієї перевірки вікно закривалося б при зміні статусу.
+  if (e.target !== e.currentTarget) return;
   // Клік саме за межами прямокутника вікна (а не по його внутрішніх відступах)
   const r = e.currentTarget.getBoundingClientRect();
   const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
