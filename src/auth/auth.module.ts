@@ -8,6 +8,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { ApiKeyGuard } from './api-key.guard';
 import { KeyThrottlerGuard } from './key-throttler.guard';
+import { KeysController } from './keys.controller';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { KeyThrottlerGuard } from './key-throttler.guard';
       ],
     }),
   ],
+  controllers: [KeysController], // POST /keys, GET /me
   providers: [
     { provide: APP_GUARD, useClass: ApiKeyGuard },
     { provide: APP_GUARD, useClass: KeyThrottlerGuard },

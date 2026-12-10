@@ -20,7 +20,7 @@ export class ServiceController {
       docs: '/docs',
       openapi: '/docs-json',
       site: '/app/',
-      auth: 'Send your key in the X-API-Key header',
+      auth: 'Get a key with POST /keys, then send it in the X-API-Key header',
     };
   }
 

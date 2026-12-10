@@ -57,8 +57,9 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('GameShelf API')
     .setDescription(
-      'Personal video game library. All endpoints except service ones require the X-API-Key header. ' +
-        'Click Authorize and paste your key.',
+      'Video game library: every API key has its own library. ' +
+        'Get a key with POST /keys (no key needed), then click Authorize and paste it. ' +
+        'All other endpoints except service ones require the X-API-Key header.',
     )
     .setVersion(`${versionInfo.version} (${versionInfo.git.short})`)
     .addApiKey({ type: 'apiKey', in: 'header', name: 'X-API-Key' }, 'api-key')

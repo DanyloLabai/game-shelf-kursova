@@ -4,7 +4,8 @@
 //   npm run keys -- list            → список ключів (без самих ключів)
 //   npm run keys -- revoke 3        → відкликати ключ з id 3
 //
-// Ключі не видаються через API навмисно: інакше будь-хто міг би собі його створити.
+// Користувачі можуть отримати ключ і самі (POST /keys, з лімітом за IP),
+// а цей скрипт — для адміністратора: створити ключ вручну, переглянути список, відкликати.
 
 import { openDatabase } from '../database/open-db';
 import { createKey, listKeys, revokeKey } from '../auth/api-keys.service';
