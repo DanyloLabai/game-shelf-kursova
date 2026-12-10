@@ -1,6 +1,6 @@
-import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
-/** Параметри GET /logs?limit=&scope= */
+/** Параметри GET /logs?limit= */
 export class LogsQuery {
   /** Скільки останніх записів (1–200, за замовчуванням 50) */
   @IsOptional()
@@ -8,9 +8,4 @@ export class LogsQuery {
   @Min(1)
   @Max(200)
   limit?: number;
-
-  /** mine — лише запити з вашим ключем; all — усі */
-  @IsOptional()
-  @IsIn(['mine', 'all'])
-  scope?: 'mine' | 'all';
 }
