@@ -9,6 +9,7 @@ import { CreateGameDto, ListGamesQuery, UpdateGameDto } from './games.dto';
 // Рядок таблиці games так, як його повертає SQLite
 interface GameRow {
   id: number;
+  key_id: number;
   rawg_id: number | null;
   title: string;
   status: string;
@@ -66,9 +67,12 @@ export class GamesService {
     return this.database.db;
   }
 
-  list(query: ListGamesQuery) {
-    const where: string[] = [];
-    const params: Record<string, unknown> = {};
+  // Усі методи приймають keyId — id ключа API з запиту.
+  // Кожен SQL-запит фільтрується за key_id, тож чужі ігри не видно і не змінити.
+
+  list(keyId: number, query: ListGamesQuery) {
+    const where: string[] = ['key_id = @keyId'];
+    const params: Record<string, unknown> = { keyId };
 
     if (query.status) {
       where.push('status = @status');
@@ -79,7 +83,7 @@ export class GamesService {
       params.q = `%${query.q}%`;
     }
 
-    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const whereSql = `WHERE ${where.join(' AND ')}`;
     const sort = SORT_COLUMNS[query.sort ?? 'added'];
     const order = query.order === 'asc' ? 'ASC' : 'DESC';
     const limit = query.limit ?? 50;
@@ -100,17 +104,20 @@ export class GamesService {
     return { total, limit, offset, items: rows.map(toGame) };
   }
 
-  findRow(id: number): GameRow {
-    const row = this.db.prepare('SELECT * FROM games WHERE id = ?').get(id) as GameRow | undefined;
+  findRow(keyId: number, id: number): GameRow {
+    // Чужа гра для цього ключа "не існує" → 404 (не 403: не підказуємо, що такий id взагалі є)
+    const row = this.db.prepare('SELECT * FROM games WHERE id = ? AND key_id = ?').get(id, keyId) as
+      | GameRow
+      | undefined;
     if (!row) throw new NotFoundException(`Game ${id} not found`);
     return row;
   }
 
-  findOne(id: number) {
-    return toGame(this.findRow(id));
+  findOne(keyId: number, id: number) {
+    return toGame(this.findRow(keyId, id));
   }
 
-  async create(dto: CreateGameDto) {
+  async create(keyId: number, dto: CreateGameDto) {
     let data: {
       rawg_id: number | null;
       title: string;
@@ -121,8 +128,10 @@ export class GamesService {
     };
 
     if (dto.rawgId) {
-      // Чи немає вже цієї гри в бібліотеці?
-      const existing = this.db.prepare('SELECT id FROM games WHERE rawg_id = ?').get(dto.rawgId) as
+      // Чи немає вже цієї гри в ЦІЙ бібліотеці?
+      const existing = this.db
+        .prepare('SELECT id FROM games WHERE rawg_id = ? AND key_id = ?')
+        .get(dto.rawgId, keyId) as
         | { id: number }
         | undefined;
       if (existing) {
@@ -155,11 +164,12 @@ export class GamesService {
 
     const result = this.db
       .prepare(
-        `INSERT INTO games (rawg_id, title, status, rating, platform, notes, released, genres, cover_url, metacritic)
-         VALUES (@rawg_id, @title, @status, @rating, @platform, @notes, @released, @genres, @cover_url, @metacritic)`,
+        `INSERT INTO games (key_id, rawg_id, title, status, rating, platform, notes, released, genres, cover_url, metacritic)
+         VALUES (@key_id, @rawg_id, @title, @status, @rating, @platform, @notes, @released, @genres, @cover_url, @metacritic)`,
       )
       .run({
         ...data,
+        key_id: keyId,
         genres: JSON.stringify(data.genres),
         status: dto.status ?? 'backlog',
         rating: dto.rating ?? null,
@@ -167,11 +177,11 @@ export class GamesService {
         notes: dto.notes ?? null,
       });
 
-    return this.findOne(Number(result.lastInsertRowid));
+    return this.findOne(keyId, Number(result.lastInsertRowid));
   }
 
-  update(id: number, dto: UpdateGameDto) {
-    this.findRow(id); // 404, якщо гри немає
+  update(keyId: number, id: number, dto: UpdateGameDto) {
+    this.findRow(keyId, id); // 404, якщо гри немає (або вона чужа)
 
     // Оновлюємо лише ті поля, які клієнт передав
     const fields = (['title', 'status', 'rating', 'platform', 'notes'] as const).filter(
@@ -183,15 +193,15 @@ export class GamesService {
 
     const setSql = fields.map((f) => `${f} = @${f}`).join(', ');
     this.db
-      .prepare(`UPDATE games SET ${setSql}, updated_at = datetime('now') WHERE id = @id`)
-      .run({ ...Object.fromEntries(fields.map((f) => [f, dto[f]])), id });
+      .prepare(`UPDATE games SET ${setSql}, updated_at = datetime('now') WHERE id = @id AND key_id = @keyId`)
+      .run({ ...Object.fromEntries(fields.map((f) => [f, dto[f]])), id, keyId });
 
-    return this.findOne(id);
+    return this.findOne(keyId, id);
   }
 
-  remove(id: number) {
-    this.findRow(id);
+  remove(keyId: number, id: number) {
+    this.findRow(keyId, id);
     // Сесії цієї гри видаляться автоматично (ON DELETE CASCADE)
-    this.db.prepare('DELETE FROM games WHERE id = ?').run(id);
+    this.db.prepare('DELETE FROM games WHERE id = ? AND key_id = ?').run(id, keyId);
   }
 }
