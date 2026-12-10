@@ -42,10 +42,22 @@ function getKey() {
 }
 
 $('#apiKey').value = getKey();
+
+// Після зміни ключа на екрані не має лишитися нічого від попередньої бібліотеки:
+// очищаємо пошук, статистику, рекомендації, закриваємо вікно гри і показуємо бібліотеку нового ключа.
+function onKeyChanged() {
+  $('#searchQ').value = '';
+  $('#searchResults').innerHTML = '';
+  $('#stats').innerHTML = '';
+  $('#recs').innerHTML = '';
+  if ($('#gameDialog').open) $('#gameDialog').close();
+  document.querySelector('nav button[data-tab="library"]').click(); // перемкнутись на вкладку Library
+}
+
 $('#saveKey').addEventListener('click', () => {
   localStorage.setItem('gameshelfKey', $('#apiKey').value.trim());
   toast('Key saved');
-  loadLibrary();
+  onKeyChanged();
 });
 
 // Отримати новий ключ: POST /keys (публічний ендпоінт, ключ не потрібен).
@@ -68,8 +80,8 @@ $('#getKey').addEventListener('click', () =>
     localStorage.setItem('gameshelfKey', res.key);
     $('#apiKey').value = res.key;
     $('#newKey').value = res.key;
+    onKeyChanged();
     $('#keyDialog').showModal();
-    loadLibrary();
   }),
 );
 
@@ -153,8 +165,12 @@ function gameCard(g) {
     </div>`;
 }
 
-// Картка результату з RAWG (пошук / рекомендації) з кнопкою "додати"
-function rawgCard(g) {
+// Картка результату з RAWG (пошук / рекомендації) з кнопкою "додати".
+// owned — rawgId ігор, які вже є в бібліотеці ПОТОЧНОГО ключа: для них кнопка неактивна.
+function rawgCard(g, owned = new Set()) {
+  const button = owned.has(g.rawgId)
+    ? '<button class="primary" disabled>✓ In library</button>'
+    : `<button class="primary" data-add="${g.rawgId}">+ Add to library</button>`;
   return `
     <div class="card">
       ${cover(g.coverUrl)}
@@ -164,8 +180,14 @@ function rawgCard(g) {
           ${g.released ? ' · ' + esc(g.released.slice(0, 4)) : ''}
           ${g.metacritic ? ' · MC ' + g.metacritic : ''}</div>
       </div>
-      <div class="actions"><button class="primary" data-add="${g.rawgId}">+ Add to library</button></div>
+      <div class="actions">${button}</div>
     </div>`;
+}
+
+// rawgId усіх ігор з бібліотеки поточного ключа (щоб позначити "✓ In library" у пошуку)
+async function ownedRawgIds() {
+  const lib = await api('/games?limit=100');
+  return new Set(lib.items.map((g) => g.rawgId).filter(Boolean));
 }
 
 // ---------- Бібліотека ----------
@@ -300,9 +322,12 @@ $('#searchForm').addEventListener('submit', (e) => {
   e.preventDefault();
   safe(async () => {
     $('#searchResults').innerHTML = '<div class="empty">Searching...</div>';
-    const results = await api(`/search?q=${encodeURIComponent($('#searchQ').value.trim())}&limit=12`);
+    const [results, owned] = await Promise.all([
+      api(`/search?q=${encodeURIComponent($('#searchQ').value.trim())}&limit=12`),
+      ownedRawgIds(),
+    ]);
     $('#searchResults').innerHTML = results.length
-      ? results.map(rawgCard).join('')
+      ? results.map((g) => rawgCard(g, owned)).join('')
       : '<div class="empty">Nothing found</div>';
   });
 });
@@ -363,7 +388,7 @@ async function loadRecs() {
   await safe(async () => {
     const r = await api('/recommendations');
     $('#recs').innerHTML = r.items.length
-      ? r.items.map(rawgCard).join('')
+      ? r.items.map((g) => rawgCard(g)).join('')
       : '<div class="empty">Nothing new found</div>';
   });
 }
